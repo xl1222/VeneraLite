@@ -69,10 +69,18 @@ jobs:
         with:
           name: apks
           path: outputs
+      - name: Rename CI builds to avoid confusion with official signed APK
+        run: |
+          # CI 未配置签名 secrets 时产出的是 debug 签名包，务必与正式包区分，
+          # 否则用户可能下载后无法覆盖安装正式版。
+          for f in outputs/*.apk; do
+            [ -e "$f" ] || continue
+            mv "$f" "${f%.apk}-debug.apk"
+          done
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           files: |
-            outputs/*.apk
+            outputs/*-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
