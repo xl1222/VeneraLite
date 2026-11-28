@@ -25,8 +25,17 @@ jobs:
           STORE_FILE: ${{ secrets.ANDROID_KEYSTORE }}
           PROPERTY_FILE: ${{ secrets.ANDROID_KEY_PROPERTIES }}
         run: |
+          # 未配置 secrets 时不落盘任何文件，让 build.gradle 走 debug 签名回退。
+          # 若照旧 echo 空串，会生成空 key.properties，exists() 为真但 storeFile 为 null，
+          # Gradle 报 "Cannot convert 'null' to File" 直接构建失败。
+          if [ -n "$STORE_FILE" ] && [ -n "$PROPERTY_FILE" ]; then
             echo "$STORE_FILE" | base64 --decode > android/keystore.jks
-            echo "$PROPERTY_FILE" > android/key.properties
+            printf '%s' "$PROPERTY_FILE" > android/key.properties
+            echo "Signing secrets found: release signing enabled."
+          else
+            echo "Signing secrets missing: falling back to debug signing."
+            rm -f android/keystore.jks android/key.properties
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: 'oracle'

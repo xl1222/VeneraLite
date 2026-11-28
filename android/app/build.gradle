@@ -32,6 +32,13 @@ def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
+// key.properties 存在但内容为空/缺键时（例如 CI secrets 未配置却生成了空文件），
+// 视为无效配置，统一走下方的 debug 签名回退，避免 file(null) 抛异常。
+def hasValidSigning = keystorePropertiesFile.exists() &&
+        keystoreProperties['storeFile'] != null &&
+        keystoreProperties['storePassword'] != null &&
+        keystoreProperties['keyAlias'] != null &&
+        keystoreProperties['keyPassword'] != null
 
 android {
     namespace = "com.github.xl1222.venera_lite"
@@ -63,7 +70,7 @@ android {
 
     signingConfigs {
         debug {
-            if (keystorePropertiesFile.exists()) {
+            if (hasValidSigning) {
                 storeFile file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
@@ -71,7 +78,7 @@ android {
             }
         }
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (hasValidSigning) {
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
                 storeFile file(keystoreProperties['storeFile'])
