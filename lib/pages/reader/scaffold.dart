@@ -14,6 +14,10 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
 
   static const kTopBarHeight = 56.0;
 
+  /// 顶栏实际高度。圆屏顶部可用宽度收窄,而阅读器顶栏要放返回键、标题、
+  /// 章节评论和设置四个控件,加高后内容才能落在圆弧更宽处。
+  static double get topBarHeight => App.isRoundScreen ? 76.0 : kTopBarHeight;
+
   static const kBottomBarHeight = 105.0;
 
   bool get isOpen => _isOpen;
@@ -127,6 +131,8 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
   @override
   Widget build(BuildContext context) {
     final isOnChapterCommentsPage = context.reader.isOnChapterCommentsPage;
+    // 圆屏:右下角的切章按钮会落到表盘圆弧之外,需沿对角线向圆心内移。
+    final fabInset = roundCornerInset(context, 58);
     return Stack(
       children: [
         Positioned.fill(
@@ -141,16 +147,16 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
           buildStatusInfo(),
         AnimatedPositioned(
           duration: const Duration(milliseconds: 180),
-          right: 16,
-          bottom: showFloatingButtonValue == 0 ? -58 : 36,
+          right: 16 + fabInset,
+          bottom: showFloatingButtonValue == 0 ? -58 : 36 + fabInset,
           child: buildEpChangeButton(),
         ),
         AnimatedPositioned(
           duration: const Duration(milliseconds: 180),
-          top: _isOpen ? 0 : -(kTopBarHeight + context.padding.top),
+          top: _isOpen ? 0 : -(topBarHeight + context.padding.top),
           left: 0,
           right: 0,
-          height: kTopBarHeight + context.padding.top,
+          height: topBarHeight + context.padding.top,
           child: buildTop(),
         ),
         AnimatedPositioned(
@@ -171,6 +177,9 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
       context.reader.widget.chapters?.titles.elementAtOrNull(
         context.reader.chapter - 1,
       );
+    // 圆屏:顶栏贴圆顶,返回键与右侧设置按钮需按圆弧内收。
+    final sideInset =
+        roundBandSideInset(context, topBarHeight + context.padding.top);
 
     return BlurEffect(
       child: Container(
@@ -186,12 +195,11 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
         ),
         child: Padding(
           padding: EdgeInsets.only(
-            left: context.padding.left,
-            right: context.padding.right,
+            left: context.padding.left + sideInset,
+            right: context.padding.right + sideInset,
           ),
           child: Row(
-            children: [
-              const SizedBox(width: 8),
+            children: [              const SizedBox(width: 8),
               const BackButton(),
               const SizedBox(width: 8),
               Expanded(
@@ -567,8 +575,10 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
         padding: EdgeInsets.only(bottom: context.padding.bottom),
         child: Padding(
           padding: EdgeInsets.only(
-            left: context.padding.left,
-            right: context.padding.right,
+            left: context.padding.left +
+                roundBandSideInset(context, kBottomBarHeight),
+            right: context.padding.right +
+                roundBandSideInset(context, kBottomBarHeight),
           ),
           child: child,
         ),
@@ -610,29 +620,41 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
         ? "$epName : $pageText"
         : pageText;
 
+    final content = Stack(
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 14,
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = context.colorScheme.onInverseSurface,
+          ),
+        ),
+        Text(text),
+      ],
+    );
+    if (App.isRoundScreen) {
+      // 圆屏底部可用宽度很窄,贴角会被裁,页码改为居中。
+      return Positioned(
+        bottom: 13,
+        left: 0,
+        right: 0,
+        child: Center(child: content),
+      );
+    }
     return Positioned(
       bottom: 13,
       left: 25,
-      child: Stack(
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              foreground: Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 1.4
-                ..color = context.colorScheme.onInverseSurface,
-            ),
-          ),
-          Text(text),
-        ],
-      ),
+      child: content,
     );
   }
 
   Widget buildStatusInfo() {
-    if (appdata.settings['enableClockAndBatteryInfoInReader']) {
+    // 圆屏底部放不下页码+时钟+电池三样东西,且手表本身就能看时间,故不显示。
+    if (appdata.settings['enableClockAndBatteryInfoInReader'] == true &&
+        !App.isRoundScreen) {
       return Positioned(
         bottom: 13,
         right: 25,

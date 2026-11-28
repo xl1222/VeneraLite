@@ -83,7 +83,7 @@ class _CoverViewerState extends State<_CoverViewer> {
           height: 52,
           child: Row(
             children: [
-              const SizedBox(width: 8),
+              SizedBox(width: 8 + roundBandSideInset(context, 52)),
               IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () {
@@ -102,7 +102,7 @@ class _CoverViewerState extends State<_CoverViewer> {
                 icon: const Icon(Icons.save_alt),
                 onPressed: _saveCover,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8 + roundBandSideInset(context, 52)),
             ],
           ),
         ).paddingTop(context.padding.top),

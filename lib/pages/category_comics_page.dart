@@ -107,7 +107,7 @@ class _CategoryComicsPageState extends State<CategoryComicsPage> {
 
   @override
   Widget build(BuildContext context) {
-    var topPadding = context.padding.top + 56.0;
+    var topPadding = context.padding.top + appbarTotalHeight();
 
     Widget body;
 

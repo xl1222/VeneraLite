@@ -264,9 +264,11 @@ class NaviPaneState extends State<NaviPane>
   }
 
   Widget buildTop() {
+    // 圆屏:顶部横带贴圆顶,两端按圆弧内收,否则标题与右侧按钮会被表盘边缘切掉。
+    final sideInset = 16 + roundBandSideInset(context, _kTopBarHeight);
     return Material(
       child: Container(
-        padding: const EdgeInsets.only(left: 16, right: 16),
+        padding: EdgeInsets.only(left: sideInset, right: sideInset),
         height: _kTopBarHeight,
         width: double.infinity,
         child: Row(
@@ -291,11 +293,14 @@ class NaviPaneState extends State<NaviPane>
   }
 
   Widget buildBottom() {
+    // 圆屏:底部横带贴圆底,首尾两个 tab 原本会被表盘边缘切掉,按圆弧内收。
+    final sideInset = roundBandSideInset(context, _kBottomBarHeight);
     return Material(
       textStyle: Theme.of(context).textTheme.labelSmall,
       elevation: 0,
       child: Container(
         height: _kBottomBarHeight,
+        padding: EdgeInsets.symmetric(horizontal: sideInset),
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(

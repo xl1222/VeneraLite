@@ -93,7 +93,7 @@ class JsEngine with _JSEngineApi, JsUiApi, Init {
       var setGlobalFunc =
           _engine!.evaluate("(key, value) => { this[key] = value; }");
       (setGlobalFunc as JSInvokable)(["sendMessage", _messageReceiver]);
-      setGlobalFunc(["appVersion", App.version]);
+      setGlobalFunc(["appVersion", App.sourceCompatVersion]);
       setGlobalFunc.free();
       Uint8List jsInit;
       if (_jsInitCache != null) {

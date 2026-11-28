@@ -38,7 +38,7 @@ class _RankingPageState extends State<RankingPage> {
 
   @override
   Widget build(BuildContext context) {
-    var topPadding = context.padding.top + 56;
+    var topPadding = context.padding.top + appbarTotalHeight();
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: Appbar(

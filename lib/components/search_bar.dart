@@ -82,6 +82,8 @@ class _SliverSearchBarState extends State<SliverSearchBar>
         onChanged: widget.onChanged,
         action: widget.action,
         focusNode: widget.focusNode,
+        height: _appBarContentHeight(),
+        sideInset: _roundAppBarInset(context),
       ),
     );
   }
@@ -107,9 +109,15 @@ class _SliverSearchBarDelegate extends SliverPersistentHeaderDelegate {
     this.onChanged,
     this.action,
     this.focusNode,
+    this.height = _kAppBarHeight,
+    this.sideInset = 8,
   });
 
   static const _kAppBarHeight = 52.0;
+
+  final double height;
+
+  final double sideInset;
 
   @override
   Widget build(
@@ -118,7 +126,7 @@ class _SliverSearchBarDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     return Container(
-      height: _kAppBarHeight + topPadding,
+      height: height + topPadding,
       width: double.infinity,
       padding: EdgeInsets.only(top: topPadding),
       decoration: BoxDecoration(
@@ -131,7 +139,7 @@ class _SliverSearchBarDelegate extends SliverPersistentHeaderDelegate {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 8),
+          SizedBox(width: sideInset),
           const BackButton(),
           Expanded(
             child: Padding(
@@ -166,24 +174,26 @@ class _SliverSearchBarDelegate extends SliverPersistentHeaderDelegate {
             },
           ),
           if (action != null) action!,
-          const SizedBox(width: 8),
+          SizedBox(width: sideInset),
         ],
       ),
     );
   }
 
   @override
-  double get maxExtent => _kAppBarHeight + topPadding;
+  double get maxExtent => height + topPadding;
 
   @override
-  double get minExtent => _kAppBarHeight + topPadding;
+  double get minExtent => height + topPadding;
 
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
     return oldDelegate is! _SliverSearchBarDelegate ||
         editingController != oldDelegate.editingController ||
         controller != oldDelegate.controller ||
-        topPadding != oldDelegate.topPadding;
+        topPadding != oldDelegate.topPadding ||
+        height != oldDelegate.height ||
+        sideInset != oldDelegate.sideInset;
   }
 }
 

@@ -439,7 +439,21 @@
     "Clear specific reader settings for this device": "清除该设备的特殊阅读设置",
     "Enable device specific settings": "启用此设备特定设置",
     "Ignore Certificate Errors": "忽略证书错误",
-    "Mouse scroll speed": "鼠标滚动速度"
+    "Mouse scroll speed": "鼠标滚动速度",
+    "Display": "显示",
+    "Screen Shape": "屏幕形态",
+    "Auto Detect": "自动识别",
+    "Round": "圆屏",
+    "Square": "方屏",
+    "Detected": "识别结果",
+    "Rotary Crown Scroll": "表冠滚动",
+    "Reverse Rotary Direction": "反转表冠方向",
+    "Strict check comic source min app version": "严格校验漫画源的最低 App 版本",
+    "Crown Sensitivity": "表冠灵敏度",
+    "Slow": "慢",
+    "Normal": "正常",
+    "Fast": "快",
+    "Crown Input": "表冠输入"
   },
   "zh_TW": {
     "Home": "首頁",
@@ -881,6 +895,20 @@
     "Clear specific reader settings for this device": "清除該裝置的特殊閱讀設定",
     "Enable device specific settings": "啟用此裝置特定設定",
     "Ignore Certificate Errors": "忽略證書錯誤",
-    "Mouse scroll speed": "滑鼠滾動速度"
+    "Mouse scroll speed": "滑鼠滾動速度",
+    "Display": "顯示",
+    "Screen Shape": "螢幕形態",
+    "Auto Detect": "自動識別",
+    "Round": "圓螢幕",
+    "Square": "方形螢幕",
+    "Detected": "識別結果",
+    "Rotary Crown Scroll": "錶冠捲動",
+    "Reverse Rotary Direction": "反轉錶冠方向",
+    "Strict check comic source min app version": "嚴格校驗漫畫源的最低 App 版本",
+    "Crown Sensitivity": "錶冠靈敏度",
+    "Slow": "慢",
+    "Normal": "正常",
+    "Fast": "快",
+    "Crown Input": "錶冠輸入"
   }
 }

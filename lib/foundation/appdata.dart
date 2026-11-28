@@ -196,6 +196,11 @@ class Settings with ChangeNotifier {
     'reverseTapToTurnPages': false,
     'enablePageAnimation': true,
     'language': 'system', // system, zh-CN, zh-TW, en-US
+    'screenShape': 'auto', // auto, round, square (自动识别 / 强制圆屏 / 强制方屏)
+    'crownScroll': true, // 旋转表冠滚动
+    'crownReverse': false, // 表冠方向反转(不同厂商 AXIS_SCROLL 正向不一致)
+    'crownSensitivity': "1", // 表冠灵敏度:0 慢 / 1 正常 / 2 快
+    'checkSourceMinVersion': false, // 严格校验漫画源 minAppVersion(默认放宽)
     'cacheSize': 2048, // in MB
     'downloadThreads': 5,
     'enableLongPressToZoom': true,

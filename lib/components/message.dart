@@ -52,7 +52,11 @@ class _ToastOverlay extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
                 constraints: BoxConstraints(
-                  maxWidth: context.width - 32,
+                  // 圆屏:提示条贴近表盘底部,可用宽度远小于屏幕宽度,
+                  // 否则长文本两端会被圆弧切掉。
+                  maxWidth: context.width -
+                      32 -
+                      roundBandSideInset(context, 84) * 2,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

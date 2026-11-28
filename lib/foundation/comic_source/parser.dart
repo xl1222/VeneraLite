@@ -111,12 +111,25 @@ class ComicSourceParser {
     var minAppVersion = JsEngine().runCode("this['temp'].minAppVersion");
     var url = JsEngine().runCode("this['temp'].url");
     if (minAppVersion != null) {
-      if (compareSemVer(minAppVersion, App.version.split('-').first)) {
-        throw ComicSourceParseException(
-          "minAppVersion @version is required".tlParams({
-            "version": minAppVersion,
-          }),
+      // 本分支的版本号体系与上游 Venera 不同(这里是 1.0.x,上游已经是 1.10+),
+      // 直接拿版本号硬比会把本来跑得好好的源全挡在门外 —— 表现为"加入漫画源
+      // 失败 + 需要最低App版本 x.x.x"。所以默认只记录不拦截,
+      // 需要严格校验的用户可以在 设置 → 探索 里打开该开关。
+      final strictCheck = App.data.settings['checkSourceMinVersion'] ?? false;
+      if (compareSemVer(minAppVersion, App.sourceCompatVersion)) {
+        Log.info(
+          "ComicSource",
+          "Source($key) requires app version $minAppVersion, "
+              "capability ${App.sourceCompatVersion} (app ${App.version}) -> "
+              "${strictCheck ? 'rejected' : 'allowed'}",
         );
+        if (strictCheck) {
+          throw ComicSourceParseException(
+            "minAppVersion @version is required".tlParams({
+              "version": minAppVersion,
+            }),
+          );
+        }
       }
     }
     for (var source in ComicSource.all()) {

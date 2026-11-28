@@ -1,5 +1,26 @@
 part of 'components.dart';
 
+/// 顶栏内容高度。
+///
+/// 圆形表盘顶部可用宽度急剧收窄,把顶栏加高可以让内容落在圆弧更宽的位置,
+/// 否则返回键无论怎么内收都会被表盘边缘切掉。
+double _appBarContentHeight() => App.isRoundScreen ? 76.0 : _kAppBarHeight;
+
+/// 顶栏占用的总高度(含 4dp 底部留白),与 [Appbar.preferredSize] 一致。
+///
+/// 需要紧贴顶栏下方定位内容的页面用它代替硬编码的 56。
+double appbarTotalHeight() => _appBarContentHeight() + 4;
+
+/// 顶栏左右内边距(逻辑 dp),已含常规的 8dp 基线。
+double _roundAppBarInset(BuildContext context) {
+  if (!App.isRoundScreen) return 8;
+  return 8 +
+      roundBandSideInset(
+        context,
+        _appBarContentHeight() + MediaQuery.paddingOf(context).top,
+      );
+}
+
 class Appbar extends StatefulWidget implements PreferredSizeWidget {
   const Appbar({
     required this.title,
@@ -24,7 +45,7 @@ class Appbar extends StatefulWidget implements PreferredSizeWidget {
   State<Appbar> createState() => _AppbarState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => Size.fromHeight(_appBarContentHeight() + 4);
 }
 
 class _AppbarState extends State<Appbar> {
@@ -77,15 +98,16 @@ class _AppbarState extends State<Appbar> {
 
   @override
   Widget build(BuildContext context) {
+    final sideInset = _roundAppBarInset(context);
     var content = Container(
       decoration: BoxDecoration(
         color: widget.backgroundColor ??
             context.colorScheme.surface.toOpacity(0.86),
       ),
-      height: _kAppBarHeight + context.padding.top,
+      height: _appBarContentHeight() + context.padding.top,
       child: Row(
         children: [
-          const SizedBox(width: 8),
+          SizedBox(width: sideInset),
           widget.leading ??
               Tooltip(
                 message: "Back".tl,
@@ -106,9 +128,7 @@ class _AppbarState extends State<Appbar> {
             ),
           ),
           ...?widget.actions,
-          const SizedBox(
-            width: 8,
-          )
+          SizedBox(width: sideInset),
         ],
       ).paddingTop(context.padding.top),
     );
@@ -163,6 +183,8 @@ class SliverAppbar extends StatelessWidget {
         topPadding: MediaQuery.of(context).padding.top,
         radius: radius,
         style: style,
+        height: _appBarContentHeight(),
+        sideInset: _roundAppBarInset(context),
       ),
     );
   }
@@ -183,6 +205,10 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
 
   final AppbarStyle style;
 
+  final double height;
+
+  final double sideInset;
+
   _MySliverAppBarDelegate({
     this.leading,
     required this.title,
@@ -190,6 +216,8 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
     required this.topPadding,
     this.radius = 0,
     this.style = AppbarStyle.blur,
+    this.height = _kAppBarHeight,
+    this.sideInset = 8,
   });
 
   @override
@@ -197,7 +225,7 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
       BuildContext context, double shrinkOffset, bool overlapsContent) {
     var body = Row(
       children: [
-        const SizedBox(width: 8),
+        SizedBox(width: sideInset),
         leading ??
             (Navigator.of(context).canPop()
                 ? Tooltip(
@@ -220,9 +248,7 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
           ),
         ),
         ...?actions,
-        const SizedBox(
-          width: 8,
-        )
+        SizedBox(width: sideInset),
       ],
     ).paddingTop(topPadding);
 
@@ -251,10 +277,10 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  double get maxExtent => _kAppBarHeight + topPadding;
+  double get maxExtent => height + topPadding;
 
   @override
-  double get minExtent => _kAppBarHeight + topPadding;
+  double get minExtent => height + topPadding;
 
   @override
   bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) {
@@ -264,6 +290,8 @@ class _MySliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         actions != oldDelegate.actions ||
         topPadding != oldDelegate.topPadding ||
         radius != oldDelegate.radius ||
-        style != oldDelegate.style;
+        style != oldDelegate.style ||
+        height != oldDelegate.height ||
+        sideInset != oldDelegate.sideInset;
   }
 }

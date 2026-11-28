@@ -114,11 +114,14 @@ class _PopUpWidgetScaffoldState extends State<PopUpWidgetScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    // 圆屏:顶栏贴圆顶,加高后内容落在圆弧更宽处,两端按圆弧内收。
+    final barHeight = App.isRoundScreen ? 76.0 : 56.0;
+    final sideInset = 8 + roundBandSideInset(context, barHeight);
     return Material(
       child: Column(
         children: [
           Container(
-            height: 56 + context.padding.top,
+            height: barHeight + context.padding.top,
             padding: EdgeInsets.only(top: context.padding.top),
             width: double.infinity,
             decoration: BoxDecoration(
@@ -128,8 +131,8 @@ class _PopUpWidgetScaffoldState extends State<PopUpWidgetScaffold> {
             ),
             child: Row(
               children: [
-                const SizedBox(
-                  width: 8,
+                SizedBox(
+                  width: sideInset,
                 ),
                 Tooltip(
                   message: "Back".tl,
@@ -149,7 +152,7 @@ class _PopUpWidgetScaffoldState extends State<PopUpWidgetScaffold> {
                 ),
                 const Spacer(),
                 if (widget.tailing != null) ...widget.tailing!,
-                const SizedBox(width: 8),
+                SizedBox(width: sideInset),
               ],
             ),
           ),

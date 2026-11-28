@@ -187,7 +187,7 @@ class _ImageFavoritesPhotoViewState extends State<ImageFavoritesPhotoView> {
           height: 52,
           child: Row(
             children: [
-              const SizedBox(width: 8),
+              SizedBox(width: 8 + roundBandSideInset(context, 52)),
               IconButton(
                 icon: Icon(Icons.close),
                 onPressed: () {
@@ -205,7 +205,7 @@ class _ImageFavoritesPhotoViewState extends State<ImageFavoritesPhotoView> {
                 icon: Icon(Icons.more_vert),
                 onPressed: showMenu,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8 + roundBandSideInset(context, 52)),
             ],
           ),
         ).paddingTop(context.padding.top),

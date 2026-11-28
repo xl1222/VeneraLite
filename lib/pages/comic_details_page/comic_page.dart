@@ -18,6 +18,7 @@ import 'package:venera_lite/foundation/history.dart';
 import 'package:venera_lite/foundation/image_provider/cached_image.dart';
 import 'package:venera_lite/foundation/local.dart';
 import 'package:venera_lite/foundation/res.dart';
+import 'package:venera_lite/foundation/round_screen.dart';
 import 'package:venera_lite/network/download.dart';
 import 'package:venera_lite/network/cache.dart';
 import 'package:venera_lite/pages/favorites/favorites_page.dart';
@@ -176,15 +177,22 @@ class _ComicPageState extends LoadingState<ComicPage, ComicDetails>
   Widget buildContent(BuildContext context, ComicDetails data) {
     return Scaffold(
       floatingActionButton: showFAB
-          ? FloatingActionButton(
-              onPressed: () {
-                scrollController.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.ease,
-                );
-              },
-              child: const Icon(Icons.arrow_upward),
+          ? Padding(
+              // 圆屏:右下角落在表盘圆弧之外,悬浮按钮需沿对角线向圆心内移。
+              padding: EdgeInsets.only(
+                right: roundCornerInset(context, 56),
+                bottom: roundCornerInset(context, 56),
+              ),
+              child: FloatingActionButton(
+                onPressed: () {
+                  scrollController.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.ease,
+                  );
+                },
+                child: const Icon(Icons.arrow_upward),
+              ),
             )
           : null,
       body: SmoothCustomScrollView(

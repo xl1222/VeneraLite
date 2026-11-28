@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:venera_lite/foundation/app.dart';
 import 'package:venera_lite/foundation/appdata.dart';
 import 'package:venera_lite/foundation/cache_manager.dart';
 import 'package:venera_lite/foundation/comic_source/comic_source.dart';
+import 'package:venera_lite/foundation/crown.dart';
 import 'package:venera_lite/foundation/favorites.dart';
 import 'package:venera_lite/foundation/js_engine.dart';
 import 'package:venera_lite/foundation/local.dart';

@@ -4,6 +4,11 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- 声明支持手表形态:Wear OS(三星 Galaxy Watch4/5、Pixel Watch 等)据此识别为可安装应用。
+         required=false 保证手机/平板端照常安装,不做硬件过滤。 -->
+    <uses-feature android:name="android.hardware.type.watch" android:required="false"/>
+    <!-- 部分手表设备不声明标准触摸屏特性,放开限制避免被应用市场过滤。 -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <application
         android:label="VeneraLite"
         android:name="${applicationName}"

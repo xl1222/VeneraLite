@@ -5,6 +5,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:venera_lite/foundation/app.dart';
@@ -57,6 +58,8 @@ class ComicSourceManager with ChangeNotifier, Init {
     if (!(await Directory(path).exists())) {
       Directory(path).create();
     }
+    // 先把安装包内置的漫画源落到数据目录,再统一扫描加载。
+    await _installBuiltinSources(path);
     // 加载数据目录中的漫画源(用户手动导入/自建/在线获取的源)。
     await for (var entity in Directory(path).list()) {
       if (entity is File && entity.path.endsWith(".js")) {
@@ -70,6 +73,62 @@ class ComicSourceManager with ChangeNotifier, Init {
           Log.error("ComicSource", "$e\n$s");
         }
       }
+    }
+  }
+
+  /// 内置源清单版本。`assets/comic_sources` 里的内容有变动时递增,
+  /// 已装过的设备会再补一次(只补缺失的同名文件,不覆盖用户已更新的源)。
+  static const _builtinSourcesVersion = "2026.11.28";
+
+  /// 把 APK 内置的漫画源复制到数据目录。
+  ///
+  /// 手表上手动加源很费劲(要输地址、要点确认),这里让新装的设备开箱即有源。
+  /// 用标记文件记录已安装的清单版本,用户主动删掉的源不会被复活。
+  Future<void> _installBuiltinSources(String path) async {
+    final marker = File("$path/.builtin_version");
+    try {
+      if (await marker.exists() &&
+          (await marker.readAsString()).trim() == _builtinSourcesVersion) {
+        return;
+      }
+      final manifest = await rootBundle.loadString(
+        "assets/comic_sources/index.json",
+      );
+      final list = jsonDecode(manifest);
+      if (list is! List) {
+        return;
+      }
+      var installed = 0;
+      for (final item in list) {
+        if (item is! Map) {
+          continue;
+        }
+        final fileName = item['fileName'];
+        if (fileName is! String || fileName.isEmpty) {
+          continue;
+        }
+        final target = File("$path/$fileName");
+        // 已有同名源不覆盖 —— 用户的可能已经更新到更高版本。
+        if (await target.exists()) {
+          continue;
+        }
+        try {
+          final content = await rootBundle.loadString(
+            "assets/comic_sources/$fileName",
+          );
+          await target.writeAsString(content);
+          installed++;
+        } catch (e) {
+          Log.error(
+            "ComicSource",
+            "Failed to install builtin source $fileName: $e",
+          );
+        }
+      }
+      await marker.writeAsString(_builtinSourcesVersion);
+      Log.info("ComicSource", "Installed $installed builtin comic sources");
+    } catch (e, s) {
+      Log.error("ComicSource", "Failed to install builtin sources: $e\n$s");
     }
   }
 

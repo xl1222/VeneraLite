@@ -11,6 +11,7 @@ import 'package:venera_lite/foundation/comic_source/comic_source.dart';
 import 'package:venera_lite/foundation/consts.dart';
 import 'package:venera_lite/foundation/history.dart';
 import 'package:venera_lite/foundation/image_provider/image_favorites_provider.dart';
+import 'package:venera_lite/foundation/round_screen.dart';
 import 'package:venera_lite/pages/comic_details_page/comic_page.dart';
 import 'package:venera_lite/pages/image_favorites_page/type.dart';
 import 'package:venera_lite/pages/reader/reader.dart';

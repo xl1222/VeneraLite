@@ -56,6 +56,10 @@ class _ExploreSettingsState extends State<ExploreSettings> {
           title: "Reverse default chapter order".tl,
           settingKey: "reverseChapterOrder",
         ).toSliver(),
+        _SwitchSetting(
+          title: "Strict check comic source min app version".tl,
+          settingKey: "checkSourceMinVersion",
+        ).toSliver(),
         _PopupWindowSetting(
           title: "Keyword blocking".tl,
           builder: () => const _ManageBlockingWordView(),

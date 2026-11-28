@@ -15,7 +15,7 @@ import 'cookie_jar.dart';
 
 export 'package:dio/dio.dart';
 
-class MyLogInterceptor implements Interceptor {
+class MyLogInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     Log.error("Network",
@@ -224,7 +224,9 @@ class RHttpAdapter implements HttpClientAdapter {
   ) async {
     if (options.headers['User-Agent'] == null &&
         options.headers['user-agent'] == null) {
-      options.headers['User-Agent'] = "venera/v${App.version}";
+      // 对外声明用"能力版本",与上游 Venera 对齐;本分支对外版本号是 1.0.x,
+      // 直接用会让部分站点/源把客户端当成老版本。
+      options.headers['User-Agent'] = "venera/v${App.sourceCompatVersion}";
     }
 
     var res = await rhttp.Rhttp.request(

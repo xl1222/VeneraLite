@@ -212,7 +212,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 MediaQuery.of(context).viewPadding.top <= 0 ||
                 MediaQuery.of(context).viewPadding.top > 200;
 
-            if (isPaddingCheckError && Platform.isAndroid) {
+            // 圆屏手表没有状态栏,viewPadding 为 0 属正常,补 15dp 反而让内容偏离圆心。
+            if (isPaddingCheckError && Platform.isAndroid && !App.isRoundScreen) {
               widget = MediaQuery(
                   data: MediaQuery.of(context).copyWith(
                     viewPadding: const EdgeInsets.only(
@@ -246,25 +247,50 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
 /// 小屏设备(智能手表 201x238dp 等)整体缩放适配:
 /// 布局按放大后的逻辑尺寸计算,再整体缩小显示,避免手机版布局在窄屏上溢出。
+///
+/// 圆形表盘(三星 Galaxy Watch4 Classic 450x450 圆屏等)额外铺满整个表盘:
+/// 内容按表盘直径渲染,四角随圆弧自然裁切,不再缩成"圆中的小方框"。
+/// 顶栏这类必须可点的控件由 Appbar 自己按圆弧几何内收,不受裁切影响。
+/// 方屏/圆角矩形设备(OPPO Watch 等)行为不变。
 class _SmallScreenScaler extends StatelessWidget {
   const _SmallScreenScaler({required this.child});
 
   final Widget child;
 
+  /// 圆屏内容占表盘直径的比例。1.0 = 完全铺满,四角被圆弧裁切。
+  /// 0.94 = 相对铺满再收 6%,四周留出一点表盘黑边,内容不顶到弧线。
+  static const _roundWidthRatio = 0.94;
+  static const _roundHeightRatio = 0.94;
+
+  /// 圆屏布局基线宽度(dp)。
+  /// 方屏按 360dp 手机版布局,圆屏屏小而窄,用 320dp 让整体缩放比更大、字号更可读。
+  static const _roundBaseWidth = 320.0;
+
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    // 按 360dp 手机设计宽度计算缩放比,留 2% 余量防止边缘裁剪。
-    final scale = (mq.size.width / 360.0).clamp(0.4, 0.85) * 0.98;
-    final scaledSize = Size(mq.size.width / scale, mq.size.height / scale);
+    final isRound = App.isRoundScreen;
+    final diameter = mq.size.shortestSide;
+    // 圆屏铺满整个表盘,方屏用整屏。
+    final availableWidth =
+        isRound ? diameter * _roundWidthRatio : mq.size.width;
+    final availableHeight =
+        isRound ? diameter * _roundHeightRatio : mq.size.height;
+    final baseWidth = isRound ? _roundBaseWidth : 360.0;
+    // 按基线宽度计算缩放比,留 2% 余量防止边缘裁剪。
+    final scale = (availableWidth / baseWidth).clamp(0.4, 0.85) * 0.98;
+    final scaledSize =
+        Size(availableWidth / scale, availableHeight / scale);
+    // 圆屏居中(上下留白对称),方屏顶部对齐保留底部空间。
+    final alignment = isRound ? Alignment.center : Alignment.topCenter;
     return OverflowBox(
-      alignment: Alignment.topCenter,
+      alignment: alignment,
       minWidth: 0,
       maxWidth: scaledSize.width,
       maxHeight: scaledSize.height,
       child: Transform.scale(
         scale: scale,
-        alignment: Alignment.topCenter,
+        alignment: alignment,
         child: MediaQuery(
           data: mq.copyWith(
             size: scaledSize,

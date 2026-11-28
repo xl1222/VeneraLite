@@ -22,6 +22,7 @@ import 'package:venera_lite/foundation/cache_manager.dart';
 import 'package:venera_lite/foundation/comic_source/comic_source.dart';
 import 'package:venera_lite/foundation/comic_type.dart';
 import 'package:venera_lite/foundation/consts.dart';
+import 'package:venera_lite/foundation/crown.dart';
 import 'package:venera_lite/foundation/favorites.dart';
 import 'package:venera_lite/foundation/global_state.dart';
 import 'package:venera_lite/foundation/history.dart';
@@ -30,6 +31,7 @@ import 'package:venera_lite/foundation/image_provider/reader_image.dart';
 import 'package:venera_lite/foundation/local.dart';
 import 'package:venera_lite/foundation/log.dart';
 import 'package:venera_lite/foundation/res.dart';
+import 'package:venera_lite/foundation/round_screen.dart';
 import 'package:venera_lite/network/images.dart';
 import 'package:venera_lite/pages/settings/settings_page.dart';
 import 'package:venera_lite/utils/data_sync.dart';
@@ -232,10 +234,30 @@ class _ReaderState extends State<Reader>
       handleVolumeEvent();
     }
     setImageCacheSize();
+    // 表冠转动:画廊模式直接翻页(复用音量键那套跨章节逻辑),
+    // 连续滚动模式交回通用滚动,让图片列表自己滚。
+    Crown.registerConsumer(_onCrownScroll);
     Future.delayed(const Duration(milliseconds: 200), () {
       LocalFavoritesManager().onRead(cid, type);
     });
     super.initState();
+  }
+
+  /// 表冠独占消费。返回 false 表示不处理,由 Crown 注入通用滚轮事件。
+  bool _onCrownScroll(int direction) {
+    if (mode.isContinuous || _imageViewController == null) {
+      return false;
+    }
+    if (direction > 0) {
+      if (!toNextPage()) {
+        toNextChapter();
+      }
+    } else {
+      if (!toPrevPage()) {
+        toPrevChapter(toLastPage: true);
+      }
+    }
+    return true;
   }
 
   bool _isInitialized = false;
@@ -274,6 +296,7 @@ class _ReaderState extends State<Reader>
 
   @override
   void dispose() {
+    Crown.unregisterConsumer(_onCrownScroll);
     if (isFullscreen) {
       fullscreen();
     }

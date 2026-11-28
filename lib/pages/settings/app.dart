@@ -139,6 +139,61 @@ class _AppSettingsState extends State<AppSettings> {
           actionTitle: 'Set'.tl,
         ).toSliver(),
         _SettingPartTitle(
+          title: "Display".tl,
+          icon: Icons.watch_outlined,
+        ),
+        SelectSetting(
+          title: "Screen Shape".tl,
+          settingKey: "screenShape",
+          optionTranslation: const {
+            "auto": "Auto Detect",
+            "round": "Round",
+            "square": "Square",
+          },
+          help: "默认按系统标志、圆角半径、分辨率依次自动识别圆屏/方屏。"
+              "只有识别错误时才需要手动指定。",
+          onChanged: () {
+            App.applyScreenShapeSetting();
+            App.forceRebuild();
+            setState(() {});
+          },
+        ).toSliver(),
+        ListTile(
+          title: Text("Detected".tl),
+          subtitle: Text(App.screenInfo.debugDescription),
+        ).toSliver(),
+        _SwitchSetting(
+          title: "Rotary Crown Scroll".tl,
+          settingKey: "crownScroll",
+          onChanged: () {
+            Crown.readSettings();
+            setState(() {});
+          },
+        ).toSliver(),
+        _SwitchSetting(
+          title: "Reverse Rotary Direction".tl,
+          settingKey: "crownReverse",
+          onChanged: () {
+            Crown.readSettings();
+            setState(() {});
+          },
+        ).toSliver(),
+        SelectSetting(
+          title: "Crown Sensitivity".tl,
+          settingKey: "crownSensitivity",
+          optionTranslation: const {
+            "0": "Slow",
+            "1": "Normal",
+            "2": "Fast",
+          },
+          help: "每档表冠滚动的距离。慢转时按原速度滚动，快速转动会自动加速。",
+          onChanged: () {
+            Crown.readSettings();
+            setState(() {});
+          },
+        ).toSliver(),
+        const _CrownDiagnostics().toSliver(),
+        _SettingPartTitle(
           title: "User".tl,
           icon: Icons.person_outline,
         ),
@@ -584,6 +639,51 @@ class _WebdavSettingState extends State<_WebdavSetting> {
             )
           ],
         ).paddingHorizontal(16),
+      ),
+    );
+  }
+}
+
+/// 表冠输入诊断行:实时显示本次运行收到的档数。
+///
+/// 装在表冠失效的设备上时,这一行能直接区分两种情况——数字不动说明原生侧
+/// 根本没收到事件(厂商映射方式不同),数字在涨但界面不动说明事件到了、
+/// 只是没命中可滚动区域。真机排障时比反复打包省事。
+class _CrownDiagnostics extends StatefulWidget {
+  const _CrownDiagnostics();
+
+  @override
+  State<_CrownDiagnostics> createState() => _CrownDiagnosticsState();
+}
+
+class _CrownDiagnosticsState extends State<_CrownDiagnostics> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 600), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = Crown.notchCount;
+    return ListTile(
+      title: Text("Crown Input".tl),
+      subtitle: Text(
+        count == 0
+            ? "转动表冠,此数字应增长。若一直为 0,说明系统没有把表冠事件送到本应用。"
+            : "已接收 $count 档 · 每档 ${Crown.pixelsPerNotch.round()} px",
       ),
     );
   }

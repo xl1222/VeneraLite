@@ -3,15 +3,21 @@ package com.github.xl1222.venera_lite
 import android.Manifest
 import android.app.Activity
 import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.RoundedCorner
+import android.view.WindowManager
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
@@ -43,6 +49,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val sharedTexts = ArrayList<String>()
 
     private var textShareHandler: ((String) -> Unit)? = null
+
+    /// 旋转表冠事件出口(Dart 侧 Crown 模块订阅)。
+    private var crownSink: EventChannel.EventSink? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,6 +118,7 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, res ->
             when (call.method) {
                 "getProxy" -> res.success(getProxy())
+                "getScreenInfo" -> res.success(getScreenInfo())
                 "setScreenOn" -> {
                     val set = call.argument<Boolean>("set") ?: false
                     if (set) {
@@ -189,6 +199,149 @@ class MainActivity : FlutterFragmentActivity() {
                     textShareHandler = null
                 }
             })
+
+        // 旋转表冠:Wear OS / 国产手表把表冠转动送成 SOURCE_ROTARY_ENCODER 的
+        // ACTION_SCROLL,这里统一归一化成"每档一次 ±1"发给 Dart 侧 Crown 模块。
+        val crownChannel =
+            EventChannel(flutterEngine.dartExecutor.binaryMessenger, "venera/crown")
+        crownChannel.setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    crownSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    crownSink = null
+                }
+            })
+    }
+
+    /// 上一次成功发出的表冠转动(用于吞掉同档重复事件)。
+    private var crownLastMs = 0L
+    private var crownLastDelta = 0.0
+
+    /// 把表冠转动量发给 Dart。没有订阅者时返回 false,让事件继续走默认流程。
+    ///
+    /// 做两件事:
+    /// - 轴值夹紧到 ±12,防止个别固件给出异常大的值把列表一次拉到底;
+    /// - 10ms 内连发且数值完全相同的重复事件直接吞掉(部分三星固件每档会发两条,
+    ///   表现为"转一格翻两页")。
+    private fun emitCrown(delta: Double): Boolean {
+        val sink = crownSink ?: return false
+        if (delta == 0.0 || delta.isNaN() || delta.isInfinite()) {
+            return false
+        }
+        val value = delta.coerceIn(-12.0, 12.0)
+        val now = SystemClock.uptimeMillis()
+        if (value == crownLastDelta && now - crownLastMs < 10) {
+            crownLastMs = now
+            return true
+        }
+        crownLastMs = now
+        crownLastDelta = value
+        sink.success(value)
+        return true
+    }
+
+    /// 判断事件是否来自旋转表冠。
+    ///
+    /// 首选看 source 里的 ROTARY_ENCODER 标志;部分厂商(尤其是把表冠映射成
+    /// 方向键的固件)不会在 KeyEvent 里带这个标志,再按输入设备能力兜一层。
+    private fun isFromRotary(source: Int, deviceId: Int): Boolean {
+        if ((source and InputDevice.SOURCE_ROTARY_ENCODER) ==
+            InputDevice.SOURCE_ROTARY_ENCODER
+        ) {
+            return true
+        }
+        return try {
+            InputDevice.getDevice(deviceId)
+                ?.supportsSource(InputDevice.SOURCE_ROTARY_ENCODER) == true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_SCROLL &&
+            isFromRotary(event.source, event.deviceId)
+        ) {
+            var delta = 0.0
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                delta = event.getAxisValue(MotionEvent.AXIS_SCROLL).toDouble()
+            }
+            if (delta == 0.0) {
+                delta = event.getAxisValue(MotionEvent.AXIS_VSCROLL).toDouble()
+            }
+            if (emitCrown(delta)) {
+                return true
+            }
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    /// 屏幕形态信息。圆形表盘(三星 Galaxy Watch4 Classic 等)需要单独布局。
+    ///
+    /// 自动识别按可信度从高到低三级取证,任何一级命中即为圆屏:
+    /// 1. `config`     —— `Configuration.isScreenRound()`(API 23+,系统标志,Wear OS 圆表必置位)
+    /// 2. `corner`     —— API 31+ 圆角半径接近屏幕半径(部分厂商不置位系统标志,但会报圆角)
+    /// 3. `resolution` —— 物理分辨率近似 1:1 且尺寸落在手表区间
+    ///                    (方形手表普遍是 402x476 / 368x448 这类 1.1~1.3 比例,不会用 1:1)
+    ///
+    /// 三级都不命中才判方屏,避免把方形表误判成圆屏(那样会让界面缩进小圆里)。
+    private fun getScreenInfo(): Map<String, Any> {
+        val config = resources.configuration
+        val metrics = resources.displayMetrics
+        val widthPx = metrics.widthPixels
+        val heightPx = metrics.heightPixels
+        val density = if (metrics.density > 0f) metrics.density else 1f
+        val minSide = minOf(widthPx, heightPx)
+        val maxSide = maxOf(widthPx, heightPx)
+        val minSideDp = minSide / density
+
+        // 1. 系统标志(最权威)
+        val configRound =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && config.isScreenRound
+
+        // 手表尺寸区间:太小的圆形图标区、太大的 1:1 平板都不该按圆表处理
+        val watchLikeSize = minSideDp >= 180f && minSideDp <= 560f
+        val nearSquare =
+            maxSide > 0 && watchLikeSize && (maxSide - minSide) <= maxSide * 0.03f
+
+        // 2. 圆角半径(API 31+)
+        val cornerRound = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                val insets = wm.currentWindowMetrics.windowInsets
+                val rc = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
+                rc != null && rc.radius > 0 && rc.radius >= minSide * 0.35f
+            } catch (_: Throwable) {
+                false
+            }
+        } else {
+            false
+        }
+
+        val (isRound, shapeSource) = when {
+            configRound -> true to "config"
+            nearSquare && cornerRound -> true to "corner"
+            nearSquare -> true to "resolution"
+            else -> false to "default"
+        }
+
+        return mapOf(
+            "isRound" to isRound,
+            "shapeSource" to shapeSource,
+            "configRound" to configRound,
+            "nearSquare" to nearSquare,
+            "cornerRadius" to 0f,
+            "isWatch" to packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH),
+            "widthPx" to widthPx,
+            "heightPx" to heightPx,
+            "density" to density.toDouble(),
+            "densityDpi" to metrics.densityDpi,
+            "widthDp" to config.screenWidthDp,
+            "heightDp" to config.screenHeightDp
+        )
     }
 
     private fun getProxy(): String {
@@ -202,6 +355,20 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // 部分厂商把表冠转动映射成方向键,这里转成转动量,避免当成焦点移动
+        // 把界面焦点带跑。KeyEvent 的 source 不一定带 ROTARY_ENCODER 标志,
+        // 所以交给 isFromRotary 再按设备能力兜一层。
+        if (event != null && isFromRotary(event.source, event.deviceId)) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (emitCrown(1.0)) return true
+                }
+
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (emitCrown(-1.0)) return true
+                }
+            }
+        }
         if (listening) {
             when (keyCode) {
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {

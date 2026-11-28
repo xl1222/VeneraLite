@@ -5,6 +5,7 @@ import 'package:venera_lite/foundation/appdata.dart';
 import 'package:venera_lite/foundation/comic_source/comic_source.dart';
 import 'package:venera_lite/foundation/global_state.dart';
 import 'package:venera_lite/foundation/res.dart';
+import 'package:venera_lite/foundation/round_screen.dart';
 import 'package:venera_lite/pages/comic_source_page.dart';
 import 'package:venera_lite/pages/settings/settings_page.dart';
 import 'package:venera_lite/utils/ext.dart';
@@ -206,8 +207,8 @@ class _ExplorePageState extends State<ExplorePage>
           ),
         ),
         Positioned(
-          right: 16,
-          bottom: 16,
+          right: 16 + roundCornerInset(context, 56),
+          bottom: 16 + roundCornerInset(context, 56),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 150),
             reverseDuration: const Duration(milliseconds: 150),

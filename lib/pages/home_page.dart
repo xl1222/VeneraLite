@@ -9,6 +9,7 @@ import 'package:venera_lite/foundation/favorites.dart';
 import 'package:venera_lite/foundation/history.dart';
 import 'package:venera_lite/foundation/local.dart';
 import 'package:venera_lite/foundation/log.dart';
+import 'package:venera_lite/foundation/round_screen.dart';
 import 'package:venera_lite/pages/comic_details_page/comic_page.dart';
 import 'package:venera_lite/pages/comic_source_page.dart';
 import 'package:venera_lite/pages/downloading_page.dart';
@@ -54,7 +55,11 @@ class _SearchBar extends StatelessWidget {
       child: Container(
         height: App.isMobile ? 52 : 46,
         width: double.infinity,
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        // 圆屏:搜索框贴在最顶部,两端会落到表盘圆弧外,需按圆弧内收。
+        margin: EdgeInsets.symmetric(
+          horizontal: 8 + roundBandSideInset(context, 60),
+          vertical: 8,
+        ),
         child: Material(
           color: context.colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(32),
