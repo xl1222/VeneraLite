@@ -35,6 +35,17 @@ jobs:
           else
             echo "Signing secrets missing: falling back to debug signing."
             rm -f android/keystore.jks android/key.properties
+            # Gradle 的 debug 回退指向 ~/.android/debug.keystore，CI runner 上
+            # 这个文件不会自动生成，需显式创建，否则 validateSigningRelease 失败。
+            mkdir -p "$HOME/.android"
+            if [ ! -f "$HOME/.android/debug.keystore" ]; then
+              keytool -genkeypair -v \
+                -keystore "$HOME/.android/debug.keystore" \
+                -storepass android -keypass android \
+                -alias androiddebugkey -keyalg RSA -keysize 2048 \
+                -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
+                >/dev/null 2>&1
+            fi
           fi
       - uses: actions/setup-java@v4
         with:
